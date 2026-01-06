@@ -8,7 +8,14 @@ export const generateSunoPrompt = async (
   topic: string,
   language: string = 'Korean'
 ): Promise<PromptResult> => {
-  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY || '' });
+  // Use the API_KEY from environment as per guidelines
+  const activeKey = process.env.API_KEY || '';
+  
+  if (!activeKey) {
+    throw new Error("API Key가 설정되지 않았습니다.");
+  }
+
+  const ai = new GoogleGenAI({ apiKey: activeKey });
   
   const prompt = `Generate a high-quality prompt for Suno AI V5.
     Genre: ${genre}
@@ -23,6 +30,7 @@ export const generateSunoPrompt = async (
     4. A set of descriptive tags.
     5. A brief description of the song's intent.`;
 
+  // Fix: Call generateContent with model and contents in the first argument
   const response = await ai.models.generateContent({
     model: "gemini-3-flash-preview",
     contents: prompt,
@@ -41,11 +49,13 @@ export const generateSunoPrompt = async (
           },
           description: { type: Type.STRING, description: 'Summary of the track' }
         },
-        required: ["style", "lyrics", "title", "tags", "description"]
+        required: ["style", "lyrics", "title", "tags", "description"],
+        propertyOrdering: ["style", "lyrics", "title", "tags", "description"]
       }
     }
   });
 
+  // Fix: Use response.text property directly
   const text = response.text;
   if (!text) throw new Error("Empty response from AI");
   return JSON.parse(text) as PromptResult;
